@@ -21,6 +21,33 @@
 - **Lenis Smooth Motion Engine (`LenisEngine.kt`)**
   - Custom Compose motion layer implementing normalized exponential deceleration curves (`ExpoOut`, `ExpoInOut`), frame-rate-independent `withFrameNanos` exponential damping, inertial scroll flings, and screen/tab transitions.
 
+## Visuals, Screenshots & Screenrecordings
+
+> *Note: Kryxsa features a high-fidelity cinematic black, grey, and crimson palette with live 60fps canvas animations and glassmorphic lighting.*
+
+| Screen / Feature | Preview / GIF / Mockup |
+| :--- | :--- |
+| **Obsidian Crystal Login & Looping Video** | ![Login Screen](https://user-images.githubusercontent.com/placeholder/kryxsa-login.png) *(Cinematic crimson conduits channeling energy into the black obsidian crystal)* |
+| **Focus Dashboard & Liquid Glass Dock** | ![Focus Home](https://user-images.githubusercontent.com/placeholder/kryxsa-focus.png) *(Real-time routine tracking, XP credits, and frosted glass navigation)* |
+| **Streak Goal Crystal & Detonation Burst** | ![Streak Crystal](https://user-images.githubusercontent.com/placeholder/kryxsa-crystal.png) *(Interactive progress, red lightning, and fire/shard explosion animation)* |
+| **Gamified Calendar & Ribbon Streaks** | ![Calendar Grid](https://user-images.githubusercontent.com/placeholder/kryxsa-calendar.png) *(Connected streak ribbons, milestone badges, and AI scheduling)* |
+| **Language Learning Studio & AI Tutor** | ![Language Studio](https://user-images.githubusercontent.com/placeholder/kryxsa-learn.png) *(Smart 5-card flashpack generator, night stories, and bilingual tutor)* |
+| **Credits & Shop Power-Ups** | ![Shop Dialog](https://user-images.githubusercontent.com/placeholder/kryxsa-shop.png) *(Spend XP credits on streak shields, energy surges, and AI tokens)* |
+
+### Recording Your Own App Demo (GIF/Video)
+To capture a screen recording or screenshot of Kryxsa from the Android Studio Emulator or physical device:
+1. **Screen Recording (via ADB):**
+   ```bash
+   adb shell screenrecord /sdcard/kryxsa_demo.mp4
+   # Press Ctrl+C to stop recording after demonstrating swiping tabs, routines, and the shop
+   adb pull /sdcard/kryxsa_demo.mp4 ./kryxsa_demo.mp4
+   ```
+2. **Screenshots:**
+   ```bash
+   adb shell screencap -p /sdcard/screenshot.png
+   adb pull /sdcard/screenshot.png ./screenshot.png
+   ```
+
 ## Tech Stack
 
 - **Language & UI**: Kotlin `2.4.21`, Jetpack Compose (BOM `2024.09.00`), Material 3, Navigation Compose `2.8.9`
