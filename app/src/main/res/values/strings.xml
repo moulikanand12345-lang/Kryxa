@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Kryxsa</string>
+    <string name="tagline">Routine · Calendar · Language</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_learn">Learn</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

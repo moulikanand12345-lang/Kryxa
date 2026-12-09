@@ -1,0 +1,6 @@
+{
+  "name": "Kryxsa",
+  "description": "Kryxsa — a black, charcoal, and crimson routine tracker, streak-crystal calendar, and smart language learning app with Google Sign-In and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

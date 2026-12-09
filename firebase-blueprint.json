@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, target language settings, and streak/XP progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "targetLanguage": { "type": "string", "description": "Active language being studied (e.g. Spanish, Japanese)." },
+        "proficiencyLevel": {
+          "type": "string",
+          "enum": ["Beginner", "Intermediate", "Advanced"],
+          "description": "Current target language proficiency."
+        },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily language study goal in minutes." },
+        "xpPoints": { "type": "integer", "description": "Accumulated learning and routine XP." },
+        "streakDays": { "type": "integer", "description": "Consecutive active days streak." },
+        "streakGoalDays": { "type": "integer", "description": "Target consecutive streak days required to charge and detonate the streak crystal." },
+        "lastActiveDate": { "type": "string", "description": "ISO date yyyy-MM-dd of last activity." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "targetLanguage",
+        "proficiencyLevel",
+        "dailyGoalMinutes",
+        "xpPoints",
+        "streakDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoutineBlock": {
+      "title": "RoutineBlock",
+      "description": "A daily recurring routine block synced with language learning topics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "title": { "type": "string", "description": "Title of the routine block." },
+        "timeSlot": { "type": "string", "description": "24-hour time slot HH:mm." },
+        "durationMinutes": { "type": "integer", "description": "Duration in minutes." },
+        "category": {
+          "type": "string",
+          "enum": ["MORNING", "FOCUS", "LANGUAGE", "EVENING", "WELLNESS"],
+          "description": "Routine block category."
+        },
+        "linkedTopic": { "type": "string", "description": "Contextual topic used for AI language drills." },
+        "lastCompletedDate": { "type": "string", "description": "ISO date yyyy-MM-dd when last completed." },
+        "sortOrder": { "type": "integer", "description": "Display ordering index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "timeSlot",
+        "durationMinutes",
+        "category",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Date-specific calendar event or scheduled language session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "title": { "type": "string", "description": "Event title." },
+        "dateIso": { "type": "string", "description": "ISO date yyyy-MM-dd." },
+        "timeSlot": { "type": "string", "description": "24-hour time slot HH:mm." },
+        "durationMinutes": { "type": "integer", "description": "Duration in minutes." },
+        "eventType": {
+          "type": "string",
+          "enum": ["ROUTINE", "LANGUAGE", "EVENT", "MILESTONE"],
+          "description": "Type of calendar entry."
+        },
+        "notes": { "type": "string", "description": "Optional notes or AI scheduling context." },
+        "completed": { "type": "boolean", "description": "Whether the scheduled event is completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "dateIso",
+        "timeSlot",
+        "durationMinutes",
+        "eventType",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VocabCard": {
+      "title": "VocabCard",
+      "description": "Spaced-repetition flashcard tied to user's target language and daily context.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "language": { "type": "string", "description": "Target language name." },
+        "term": { "type": "string", "description": "Target language word or phrase." },
+        "phonetic": { "type": "string", "description": "Pronunciation guide or romanization." },
+        "translation": { "type": "string", "description": "English translation." },
+        "exampleSentence": { "type": "string", "description": "Example sentence in target language." },
+        "exampleTranslation": { "type": "string", "description": "Translation of the example sentence." },
+        "contextTag": { "type": "string", "description": "Routine or topic tag." },
+        "masteryLevel": { "type": "integer", "description": "Mastery level from 0 to 5." },
+        "reviewCount": { "type": "integer", "description": "Total completed reviews." },
+        "lastReviewedDate": { "type": "string", "description": "ISO date yyyy-MM-dd of last review." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "language",
+        "term",
+        "translation",
+        "masteryLevel",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NightStory": {
+      "title": "NightStory",
+      "description": "AI-generated nightly mini-story combining practiced vocabulary and daily routine highlights.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "dateIso": { "type": "string", "description": "ISO date yyyy-MM-dd." },
+        "language": { "type": "string", "description": "Target language." },
+        "title": { "type": "string", "description": "Story title." },
+        "storyText": { "type": "string", "description": "Story body in target language." },
+        "translationText": { "type": "string", "description": "English translation." },
+        "usedWords": { "type": "array", "description": "Vocabulary words woven into the story." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "dateIso",
+        "language",
+        "title",
+        "storyText",
+        "usedWords",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, target language settings, and streak metrics."
+    },
+    "/users/{userId}/routineBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/RoutineBlock" },
+      "description": "User's daily routine blocks."
+    },
+    "/users/{userId}/calendarEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "User's calendar events and scheduled language sessions."
+    },
+    "/users/{userId}/vocabCards/{cardId}": {
+      "schema": { "$ref": "#/entities/VocabCard" },
+      "description": "User's target-language vocabulary flashcards."
+    },
+    "/users/{userId}/nightStories/{storyId}": {
+      "schema": { "$ref": "#/entities/NightStory" },
+      "description": "AI-generated nightly mini-stories and routine recaps."
+    }
+  }
+}
