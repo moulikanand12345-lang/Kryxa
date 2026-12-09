@@ -128,3 +128,4 @@ The workflow at `.github/workflows/android-build.yml` runs automatically on push
 - Runs `./gradlew testDebugUnitTest --no-daemon` and uploads test reports
 - Builds `./gradlew assembleDebug --no-daemon` and uploads the `app-debug.apk` artifact
 - Optionally builds a signed release AAB (`./gradlew bundleRelease`) on manual dispatch or `v*` tags when release keystore secrets (`RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`) are configured in repository secrets
+- Disclaimer-the use of AI.i used ai in this text because english is not my first language
