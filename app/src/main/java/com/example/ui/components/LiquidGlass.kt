@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,11 +25,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,11 +51,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.motion.LenisEasing
 import com.example.ui.motion.lenisTween
+import com.example.ui.motion.rememberLenisDampedFloat
 import com.example.ui.theme.CharcoalCard
 import com.example.ui.theme.CharcoalSurface
-import com.example.ui.theme.CrimsonContainer
 import com.example.ui.theme.CrimsonDark
 import com.example.ui.theme.CrimsonRed
+import com.example.ui.theme.ElevatedGrey
 import com.example.ui.theme.EmberRed
 import com.example.ui.theme.MistWhite
 import com.example.ui.theme.OnyxBlack
@@ -63,6 +65,7 @@ import com.example.ui.theme.PlatinumGrey
 import com.example.ui.theme.SlateText
 import com.example.ui.theme.SteelBorder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -243,7 +246,8 @@ data class LiquidDockTab(
 )
 
 /**
- * Floating pill-shaped Obsidian Liquid Glass navigation dock for handheld layouts.
+ * Floating pill-shaped Obsidian Liquid Glass navigation dock with a clear,
+ * Lenis-damped sliding frosted glass droplet instead of a solid red block.
  */
 @Composable
 fun LiquidGlassBottomDock(
@@ -252,6 +256,13 @@ fun LiquidGlassBottomDock(
     onSelectTab: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    val animatedIndex by rememberLenisDampedFloat(
+        targetValue = selectedIndex.toFloat(),
+        damping = 12f
+    )
+    val stretchFactor = (1f + abs(animatedIndex - selectedIndex) * 0.14f).coerceIn(1f, 1.16f)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -263,74 +274,91 @@ fun LiquidGlassBottomDock(
             shape = RoundedCornerShape(30.dp),
             tintColor = CharcoalCard,
             borderColor = SteelBorder,
-            accentGlow = CrimsonRed,
-            tintAlpha = 0.72f,
-            specularStrength = 1.15f,
+            accentGlow = PlatinumGrey,
+            tintAlpha = 0.64f,
+            specularStrength = 1.1f,
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
                 .height(66.dp)
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
-                tabs.forEach { tab ->
-                    val selected = currentRoute == tab.route
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) CrimsonContainer.copy(alpha = 0.88f) else Color.Transparent,
-                        animationSpec = lenisTween(durationMillis = LenisEasing.FAST_MS),
-                        label = "dock_pill_color"
-                    )
-                    val borderTint by animateColorAsState(
-                        targetValue = if (selected) CrimsonRed.copy(alpha = 0.72f) else Color.Transparent,
-                        animationSpec = lenisTween(durationMillis = LenisEasing.FAST_MS),
-                        label = "dock_pill_border"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) MistWhite else SlateText,
-                        animationSpec = lenisTween(durationMillis = LenisEasing.FAST_MS),
-                        label = "dock_content_color"
-                    )
-                    val iconTint by animateColorAsState(
-                        targetValue = if (selected) CrimsonRed else SlateText,
-                        animationSpec = lenisTween(durationMillis = LenisEasing.FAST_MS),
-                        label = "dock_icon_color"
-                    )
+                val tabCount = tabs.size.coerceAtLeast(1)
+                val tabWidth = maxWidth / tabCount
 
-                    Surface(
-                        color = pillColor,
-                        shape = RoundedCornerShape(24.dp),
-                        border = if (selected) BorderStroke(1.dp, borderTint) else null,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(24.dp))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { onSelectTab(tab.route) }
-                            .testTag("nav_${tab.route}")
-                    ) {
+                // Sliding clear Liquid Glass droplet
+                Box(
+                    modifier = Modifier
+                        .width(tabWidth)
+                        .fillMaxHeight()
+                        .graphicsLayer {
+                            translationX = animatedIndex * tabWidth.toPx()
+                            scaleX = stretchFactor
+                        }
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.00f to MistWhite.copy(alpha = 0.22f),
+                                    0.45f to ElevatedGrey.copy(alpha = 0.34f),
+                                    1.00f to MistWhite.copy(alpha = 0.08f)
+                                )
+                            )
+                        )
+                        .border(
+                            border = BorderStroke(
+                                width = 1.dp,
+                                brush = Brush.linearGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to MistWhite.copy(alpha = 0.46f),
+                                        0.55f to PlatinumGrey.copy(alpha = 0.18f),
+                                        1.0f to MistWhite.copy(alpha = 0.12f)
+                                    )
+                                )
+                            ),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) MistWhite else SlateText,
+                            animationSpec = lenisTween(durationMillis = LenisEasing.FAST_MS),
+                            label = "dock_content_color"
+                        )
+
                         Column(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(24.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { onSelectTab(tab.route) }
                                 .graphicsLayer {
                                     if (selected) {
-                                        scaleX = 1.02f
-                                        scaleY = 1.02f
+                                        scaleX = 1.03f
+                                        scaleY = 1.03f
                                     }
-                                },
+                                }
+                                .testTag("nav_${tab.route}"),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = tab.label,
-                                tint = iconTint,
+                                tint = contentColor,
                                 modifier = Modifier.size(21.dp)
                             )
                             Text(

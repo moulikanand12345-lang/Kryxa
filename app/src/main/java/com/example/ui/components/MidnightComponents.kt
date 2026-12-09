@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +50,8 @@ import com.example.model.CalendarEventType
 import com.example.model.RoutineCategory
 import com.example.model.UserProfile
 import com.example.ui.theme.CoralAlert
+import com.example.ui.theme.CrimsonContainer
+import com.example.ui.theme.CrimsonRed
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.ElectricCyanContainer
 import com.example.ui.theme.MidnightBorder
@@ -360,6 +363,7 @@ fun ProfileDialog(
     userEmail: String?,
     onDismiss: () -> Unit,
     onEditLanguage: () -> Unit,
+    onOpenShop: () -> Unit,
     onSignOut: () -> Unit
 ) {
     AlertDialog(
@@ -420,25 +424,47 @@ fun ProfileDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    onDismiss()
-                    onSignOut()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CoralAlert.copy(alpha = 0.16f),
-                    contentColor = CoralAlert
-                ),
-                modifier = Modifier.testTag("sign_out_button")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Sign out")
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onOpenShop()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CrimsonContainer,
+                        contentColor = CrimsonRed
+                    ),
+                    border = BorderStroke(1.dp, CrimsonRed.copy(alpha = 0.5f)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.testTag("open_shop_button")
+                ) {
+                    Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Credits & Shop")
+                }
+
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onSignOut()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CoralAlert.copy(alpha = 0.16f),
+                        contentColor = CoralAlert
+                    ),
+                    modifier = Modifier.testTag("sign_out_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Sign out")
+                }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
-        }
+        dismissButton = null
     )
 }
 

@@ -243,6 +243,42 @@ class PolyglotViewModel(
         _streakExplosionNonce.value += 1
     }
 
+    fun buyShopItem(item: com.example.ui.components.ShopItem) {
+        viewModelScope.launch {
+            val profile = currentProfileOrDefault()
+            if (profile.xpPoints < item.costCredits) {
+                _statusBanner.value = "Not enough XP credits for ${item.title}."
+                return@launch
+            }
+            val cost = -item.costCredits.toLong()
+            repository.awardXp(cost)
+                .onSuccess {
+                    when (item.id) {
+                        "streak_shield" -> {
+                            _statusBanner.value = "Acquired Streak Shield! Streak is protected."
+                        }
+                        "energy_surge" -> {
+                            _crystalPulseNonce.value += 1
+                            repository.sendCrystalEnergyDay()
+                            _statusBanner.value = "Claimed Crystal Energy Surge (+50 XP & Crystal charged)!"
+                        }
+                        "ai_tutor_token" -> {
+                            _statusBanner.value = "Claimed Polyglot AI Token Pass (10 Advanced Prompts Unlocked)!"
+                        }
+                        "night_story_grimoire" -> {
+                            _statusBanner.value = "Claimed Bilingual Grimoire! Tap Night Story to generate."
+                        }
+                        else -> {
+                            _statusBanner.value = "Purchased ${item.title} successfully!"
+                        }
+                    }
+                }
+                .onFailure {
+                    _statusBanner.value = it.localizedMessage ?: "Failed to purchase ${item.title}."
+                }
+        }
+    }
+
     fun toggleRoutineCompleted(block: RoutineBlock) {
         val wasDone = block.lastCompletedDate == _selectedDateIso.value
         viewModelScope.launch {

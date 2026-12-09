@@ -65,12 +65,14 @@ import com.example.model.UiState
 import com.example.model.UserProfile
 import com.example.ui.PolyglotViewModel
 import com.example.ui.auth.AuthScreen
+import com.example.ui.components.CreditsShopDialog
 import com.example.ui.components.LanguageSettingsDialog
 import com.example.ui.components.LiquidDockTab
 import com.example.ui.components.LiquidGlassAmbientBackdrop
 import com.example.ui.components.LiquidGlassBottomDock
 import com.example.ui.components.ProfileDialog
 import com.example.ui.components.StatusBanner
+import com.example.ui.components.tabSwipeGesture
 import com.example.ui.motion.LenisTransitions
 import com.example.ui.screens.CalendarScreen
 import com.example.ui.screens.FocusHomeScreen
@@ -210,6 +212,7 @@ private fun MidnightPolyglotShell(
 
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
+    var showShopDialog by remember { mutableStateOf(false) }
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -222,6 +225,20 @@ private fun MidnightPolyglotShell(
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    val tabRoutes = listOf(ROUTE_FOCUS, ROUTE_CALENDAR, ROUTE_LEARN)
+    val currentIndex = tabRoutes.indexOf(currentRoute).coerceAtLeast(0)
+
+    val swipeLeftTab: () -> Unit = {
+        if (currentIndex < tabRoutes.lastIndex) {
+            navigateToTab(tabRoutes[currentIndex + 1])
+        }
+    }
+    val swipeRightTab: () -> Unit = {
+        if (currentIndex > 0) {
+            navigateToTab(tabRoutes[currentIndex - 1])
         }
     }
 
@@ -301,7 +318,12 @@ private fun MidnightPolyglotShell(
                         exitTransition = { LenisTransitions.screenExit() },
                         popEnterTransition = { LenisTransitions.screenEnter() },
                         popExitTransition = { LenisTransitions.screenExit() },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .tabSwipeGesture(
+                                onSwipeLeft = swipeLeftTab,
+                                onSwipeRight = swipeRightTab
+                            )
                     ) {
                         composable(ROUTE_FOCUS) {
                             FocusHomeScreen(
@@ -396,7 +418,18 @@ private fun MidnightPolyglotShell(
             userEmail = userEmail,
             onDismiss = { showProfileDialog = false },
             onEditLanguage = { showLanguageDialog = true },
+            onOpenShop = { showShopDialog = true },
             onSignOut = onSignOut
+        )
+    }
+
+    if (showShopDialog) {
+        CreditsShopDialog(
+            profile = profile,
+            onDismiss = { showShopDialog = false },
+            onBuyItem = { item ->
+                viewModel.buyShopItem(item)
+            }
         )
     }
 }
