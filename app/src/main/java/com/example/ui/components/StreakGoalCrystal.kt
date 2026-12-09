@@ -15,6 +15,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +28,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -43,6 +46,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import com.example.model.StreakMilestones
+import com.example.ui.theme.ElectricCyan
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,13 +122,15 @@ fun StreakGoalCrystalCard(
     onSendEnergy: () -> Unit,
     onSelectGoal: (Long) -> Unit,
     onReplayExplosion: () -> Unit,
+    streakFreezes: Long = 0L,
     modifier: Modifier = Modifier
 ) {
-    val goalDays = streakGoalDays.coerceIn(3L, 365L)
+    val goalDays = streakGoalDays.coerceIn(3L, 100000L)
     val clampedCharge = streakDays.coerceIn(0L, goalDays)
     val chargeRatio = (clampedCharge.toFloat() / goalDays.toFloat()).coerceIn(0f, 1f)
     val smoothChargeRatio by rememberLenisDampedFloat(targetValue = chargeRatio, damping = 6.5f)
     val isGoalComplete = streakDays >= goalDays
+    val nextMilestone = StreakMilestones.nextMilestone(streakDays.coerceAtLeast(goalDays))
 
     val pulseAnim = remember { Animatable(0f) }
     val explosionAnim = remember { Animatable(0f) }
@@ -234,7 +241,7 @@ fun StreakGoalCrystalCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header row: Crystal status + Day progress badge
+            // Header row: Crystal status + Day progress badge + Freeze Shield badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -242,14 +249,14 @@ fun StreakGoalCrystalCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isGoalComplete) "CRYSTAL OVERCHARGED" else "STREAK CRYSTAL",
+                        text = if (isGoalComplete) "ALL CONDUITS IGNITED" else "STREAK CONDUITS",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isGoalComplete) EmberRed else CrimsonRed
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (isGoalComplete) {
-                            "${goalDays}-Day Goal Complete · ${streakDays}d Streak"
+                            "${goalDays}d Milestone Detonated · ${streakDays}d Streak"
                         } else {
                             "$clampedCharge of $goalDays Days Channeled"
                         },
@@ -259,28 +266,60 @@ fun StreakGoalCrystalCard(
                     )
                 }
 
-                Surface(
-                    color = if (isGoalComplete) CrimsonRed else CrimsonContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, CrimsonRed.copy(alpha = 0.75f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    if (streakFreezes > 0L) {
+                        Surface(
+                            color = ElectricCyan.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.5f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Shield,
+                                    contentDescription = "Streak Freeze Active",
+                                    tint = ElectricCyan,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "${streakFreezes}x",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ElectricCyan,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        color = if (isGoalComplete) CrimsonRed else CrimsonContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CrimsonRed.copy(alpha = 0.75f))
                     ) {
-                        Icon(
-                            imageVector = if (isGoalComplete) Icons.Default.LocalFireDepartment else Icons.Default.Bolt,
-                            contentDescription = null,
-                            tint = MistWhite,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = if (isGoalComplete) "DETONATED" else "${(chargeRatio * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MistWhite,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isGoalComplete) Icons.Default.LocalFireDepartment else Icons.Default.Bolt,
+                                contentDescription = null,
+                                tint = MistWhite,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = if (isGoalComplete) "DETONATED" else "${(chargeRatio * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MistWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -329,15 +368,15 @@ fun StreakGoalCrystalCard(
                         text = if (isExploding) {
                             "DETONATION IN PROGRESS…"
                         } else if (isGoalComplete) {
-                            "All conduits ignited · Raise goal or replay burst"
+                            "All conduits ignited · Ascend to ${nextMilestone}d conduits"
                         } else {
-                            "1 day = +1 red energy pulse into the crystal"
+                            "$clampedCharge of $goalDays days channeled · Goal: ${goalDays}d"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isExploding || isGoalComplete) EmberRed else SlateText
                     )
                     Text(
-                        text = "${streakDays}d",
+                        text = "${streakDays}d streak",
                         style = MaterialTheme.typography.labelSmall,
                         color = CrimsonRed,
                         fontWeight = FontWeight.Bold
@@ -345,35 +384,53 @@ fun StreakGoalCrystalCard(
                 }
             }
 
-            // Goal Tier Selector Chips (3d / 7d / 14d / 30d)
+            // Infinite Goal Tier Selector Chips (3d, 7d, 14d, 30d, 50d, 75d, 100d, 150d...)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "GOAL",
+                    text = "MILESTONES",
                     style = MaterialTheme.typography.labelSmall,
-                    color = SlateText
+                    color = SlateText,
+                    modifier = Modifier.padding(end = 4.dp)
                 )
-                listOf(3L, 7L, 14L, 30L).forEach { target ->
+                StreakMilestones.ALL.forEach { target ->
                     val selected = goalDays == target
+                    val isReached = streakDays >= target
                     Surface(
-                        color = if (selected) CrimsonContainer else CharcoalCard,
+                        color = when {
+                            selected -> CrimsonContainer
+                            isReached -> CrimsonContainer.copy(alpha = 0.40f)
+                            else -> CharcoalCard
+                        },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, if (selected) CrimsonRed else SteelBorder),
+                        border = BorderStroke(
+                            1.dp,
+                            when {
+                                selected -> CrimsonRed
+                                isReached -> EmberRed.copy(alpha = 0.5f)
+                                else -> SteelBorder
+                            }
+                        ),
                         modifier = Modifier
-                            .weight(1f)
                             .height(40.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable { onSelectGoal(target) }
                             .testTag("streak_goal_chip_$target")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                             Text(
                                 text = "${target}d",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) MistWhite else SlateText,
+                                color = when {
+                                    selected -> MistWhite
+                                    isReached -> EmberRed
+                                    else -> SlateText
+                                },
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
                         }
@@ -381,14 +438,14 @@ fun StreakGoalCrystalCard(
                 }
             }
 
-            // Action Buttons: Channel +1 Day Energy & Replay/Preview Explosion
+            // Action Buttons: Channel +1 Day Energy & Replay/Preview Explosion & Ascend
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (isGoalComplete) {
                     Button(
-                        onClick = onReplayExplosion,
+                        onClick = { onSelectGoal(nextMilestone) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = CrimsonRed,
                             contentColor = MistWhite
@@ -396,17 +453,17 @@ fun StreakGoalCrystalCard(
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
-                            .weight(1.25f)
+                            .weight(1.3f)
                             .height(48.dp)
-                            .testTag("crystal_replay_explosion_button")
+                            .testTag("crystal_ascend_milestone_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.LocalFireDepartment,
+                            imageVector = Icons.Default.Bolt,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Replay Fire Burst", fontWeight = FontWeight.SemiBold)
+                        Text("Ascend to ${nextMilestone}d", fontWeight = FontWeight.Bold)
                     }
 
                     OutlinedButton(
@@ -415,18 +472,28 @@ fun StreakGoalCrystalCard(
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(0.9f)
                             .height(48.dp)
                             .testTag("crystal_send_energy_button")
                     ) {
+                        Text("+1 Day", color = MistWhite)
+                    }
+
+                    OutlinedButton(
+                        onClick = onReplayExplosion,
+                        border = BorderStroke(1.dp, SteelBorder),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("crystal_replay_explosion_button")
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Bolt,
-                            contentDescription = null,
-                            tint = CrimsonRed,
+                            imageVector = Icons.Default.LocalFireDepartment,
+                            contentDescription = "Replay fire burst",
+                            tint = EmberRed,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text("+1 Day", color = MistWhite)
                     }
                 } else {
                     Button(
@@ -545,7 +612,18 @@ private fun DrawScope.drawCrystalChamber(
     }
 
     // Conduit layout: split active/total days symmetrically on left & right wings
-    val displayNodes = goalDays.toInt().coerceIn(3, 14)
+    // Scales dynamically to show denser conduit networks for 50d, 75d, 100d, 150d+
+    val displayNodes = when {
+        goalDays <= 3L -> 3
+        goalDays <= 7L -> 7
+        goalDays <= 14L -> 10
+        goalDays <= 30L -> 12
+        goalDays <= 50L -> 14
+        goalDays <= 75L -> 16
+        goalDays <= 100L -> 18
+        goalDays <= 150L -> 20
+        else -> 22
+    }
     val activeNodes = when {
         streakDays >= goalDays -> displayNodes
         streakDays <= 0L -> 0
@@ -561,17 +639,23 @@ private fun DrawScope.drawCrystalChamber(
         for (i in 0 until leftCount) {
             val t = if (leftCount == 1) 0.5f else i.toFloat() / (leftCount - 1).toFloat()
             val nx = w * (0.09f + 0.05f * sin(t * PI.toFloat()))
-            val ny = h * (0.16f + t * 0.60f)
+            val ny = h * (0.13f + t * 0.65f)
             add(Offset(nx, ny))
         }
         // Right wing top-to-bottom
         for (i in 0 until rightCount) {
             val t = if (rightCount == 1) 0.5f else i.toFloat() / (rightCount - 1).toFloat()
             val nx = w * (0.91f - 0.05f * sin(t * PI.toFloat()))
-            val ny = h * (0.16f + t * 0.60f)
+            val ny = h * (0.13f + t * 0.65f)
             add(Offset(nx, ny))
         }
     }
+
+    val isDense = displayNodes > 14
+    val nodeOuterRadius = if (isDense) 6.8.dp.toPx() else 9.dp.toPx()
+    val nodeMidRadius = if (isDense) 4.2.dp.toPx() else 5.2.dp.toPx()
+    val nodeInnerRadius = if (isDense) 1.5.dp.toPx() else 2.dp.toPx()
+    val dormantRadius = if (isDense) 3.8.dp.toPx() else 4.6.dp.toPx()
 
     // Draw red energy lines & moving energy packets into the black crystal
     val crystalTarget = Offset(cx, cy)
@@ -593,13 +677,13 @@ private fun DrawScope.drawCrystalChamber(
             drawPath(
                 path = linePath,
                 color = CrimsonRed.copy(alpha = 0.24f + boostIntensity * 0.35f),
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = if (isDense) 3.8.dp.toPx() else 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
             // Bright red conduit line
             drawPath(
                 path = linePath,
                 color = lerp(CrimsonRed, EmberRed, 0.35f + boostIntensity * 0.5f),
-                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = if (isDense) 1.5.dp.toPx() else 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
             // Energy packet gliding from node -> elbow -> crystal
@@ -607,17 +691,17 @@ private fun DrawScope.drawCrystalChamber(
             val packetPos = interpolatePolyline(start, elbow, crystalTarget, staggered)
             drawCircle(
                 color = CrimsonRed.copy(alpha = 0.45f),
-                radius = 7.dp.toPx(),
+                radius = if (isDense) 5.dp.toPx() else 7.dp.toPx(),
                 center = packetPos
             )
             drawCircle(
                 color = EmberRed,
-                radius = 3.8.dp.toPx(),
+                radius = if (isDense) 2.8.dp.toPx() else 3.8.dp.toPx(),
                 center = packetPos
             )
             drawCircle(
                 color = MistWhite,
-                radius = 1.6.dp.toPx(),
+                radius = if (isDense) 1.2.dp.toPx() else 1.6.dp.toPx(),
                 center = packetPos
             )
 
@@ -626,7 +710,7 @@ private fun DrawScope.drawCrystalChamber(
                 val boostPos = interpolatePolyline(start, elbow, crystalTarget, pulseProgress)
                 drawCircle(
                     color = MistWhite.copy(alpha = (1f - pulseProgress) * 0.9f),
-                    radius = 5.dp.toPx(),
+                    radius = if (isDense) 3.8.dp.toPx() else 5.dp.toPx(),
                     center = boostPos
                 )
             }
@@ -643,28 +727,28 @@ private fun DrawScope.drawCrystalChamber(
         if (isCharged) {
             drawCircle(
                 color = CrimsonRed.copy(alpha = 0.35f),
-                radius = 9.dp.toPx(),
+                radius = nodeOuterRadius,
                 center = start
             )
             drawCircle(
                 color = CrimsonRed,
-                radius = 5.2.dp.toPx(),
+                radius = nodeMidRadius,
                 center = start
             )
             drawCircle(
                 color = MistWhite,
-                radius = 2.dp.toPx(),
+                radius = nodeInnerRadius,
                 center = start
             )
         } else {
             drawCircle(
                 color = CharcoalCard,
-                radius = 4.6.dp.toPx(),
+                radius = dormantRadius,
                 center = start
             )
             drawCircle(
                 color = SteelBorder,
-                radius = 4.6.dp.toPx(),
+                radius = dormantRadius,
                 center = start,
                 style = Stroke(width = 1.2.dp.toPx())
             )

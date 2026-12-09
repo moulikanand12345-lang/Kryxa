@@ -68,12 +68,12 @@ data class ShopItem(
 
 private val SHOP_ITEMS = listOf(
     ShopItem(
-        id = "streak_shield",
-        title = "Streak Shield",
-        description = "Protects your active streak if you miss logging your daily routines for a day.",
-        costCredits = 150,
+        id = "streak_freeze",
+        title = "Streak Freeze",
+        description = "Protects your infinite streak from resetting if you miss logging daily routines or playing for a day.",
+        costCredits = 120,
         icon = Icons.Default.Shield,
-        accentColor = EmberRed
+        accentColor = ElectricCyan
     ),
     ShopItem(
         id = "energy_surge",
@@ -111,36 +111,72 @@ fun CreditsShopDialog(
         onDismissRequest = onDismiss,
         containerColor = MidnightSlate,
         title = {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = CrimsonRed)
-                    Text("Kryxsa Power-Up Shop", style = MaterialTheme.typography.headlineSmall)
-                }
-                Surface(
-                    color = CrimsonContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, CrimsonRed.copy(alpha = 0.6f))
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Bolt, contentDescription = null, tint = EmberRed, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = "${profile.xpPoints} Credits",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MistWhite,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = CrimsonRed)
+                        Text("Kryxsa Shop", style = MaterialTheme.typography.headlineSmall)
                     }
+                    Surface(
+                        color = CrimsonContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CrimsonRed.copy(alpha = 0.6f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = EmberRed, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "${profile.xpPoints} XP",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MistWhite,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = ElectricCyan.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Default.Shield, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(14.dp))
+                            Text(
+                                text = "${profile.streakFreezes} Freezes Active",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ElectricCyan,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${profile.streakDays}d active streak",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SlateText
+                    )
                 }
             }
         },

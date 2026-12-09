@@ -140,7 +140,8 @@ fun CalendarScreen(
                 explosionNonce = streakExplosionNonce,
                 onSendEnergy = onSendCrystalEnergy,
                 onSelectGoal = onSelectStreakGoal,
-                onReplayExplosion = onReplayCrystalExplosion
+                onReplayExplosion = onReplayCrystalExplosion,
+                streakFreezes = profile.streakFreezes
             )
         }
 

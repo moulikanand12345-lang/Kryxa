@@ -61,9 +61,23 @@ data class UserProfile(
     val streakDays: Long = 1L,
     val streakGoalDays: Long = 7L,
     val lastActiveDate: String = "",
+    val tasksCompletedToday: Long = 0L,
+    val streakFreezes: Long = 0L,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
+
+object StreakMilestones {
+    val ALL = listOf(3L, 7L, 14L, 30L, 50L, 75L, 100L, 150L, 200L, 300L, 365L, 500L, 1000L)
+
+    fun nextMilestone(currentStreak: Long): Long {
+        return ALL.firstOrNull { it > currentStreak } ?: (currentStreak + 50L)
+    }
+
+    fun currentOrNextMilestone(currentStreak: Long): Long {
+        return ALL.firstOrNull { it >= currentStreak } ?: ALL.last()
+    }
+}
 
 @Keep
 @IgnoreExtraProperties

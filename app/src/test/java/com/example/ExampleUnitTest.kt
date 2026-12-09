@@ -27,4 +27,20 @@ class ExampleUnitTest {
     assertTrue(WorldLanguages.search("ja").any { it.englishName == "Japanese" })
     assertTrue(WorldLanguages.search("español").any { it.englishName == "Spanish" })
   }
+
+  @Test
+  fun streakMilestones_ascendsInfinitelyThroughDuolingoTiers() {
+    val milestones = com.example.model.StreakMilestones.ALL
+    assertEquals(listOf(3L, 7L, 14L, 30L, 50L, 75L, 100L, 150L, 200L, 300L, 365L, 500L, 1000L), milestones)
+
+    assertEquals(7L, com.example.model.StreakMilestones.nextMilestone(3L))
+    assertEquals(14L, com.example.model.StreakMilestones.nextMilestone(7L))
+    assertEquals(30L, com.example.model.StreakMilestones.nextMilestone(14L))
+    assertEquals(50L, com.example.model.StreakMilestones.nextMilestone(30L))
+    assertEquals(75L, com.example.model.StreakMilestones.nextMilestone(50L))
+    assertEquals(100L, com.example.model.StreakMilestones.nextMilestone(75L))
+    assertEquals(150L, com.example.model.StreakMilestones.nextMilestone(100L))
+    assertEquals(200L, com.example.model.StreakMilestones.nextMilestone(150L))
+    assertEquals(1050L, com.example.model.StreakMilestones.nextMilestone(1000L))
+  }
 }

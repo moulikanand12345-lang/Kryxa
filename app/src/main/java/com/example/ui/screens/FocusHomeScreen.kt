@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
@@ -194,6 +195,33 @@ fun FocusHomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (profile.streakFreezes > 0L) {
+                        Surface(
+                            color = ElectricCyan.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.5f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Shield,
+                                    contentDescription = "Active Streak Freezes",
+                                    tint = ElectricCyan,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "${profile.streakFreezes}x",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ElectricCyan,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
                     Surface(
                         color = WarmAmberContainer,
                         shape = RoundedCornerShape(14.dp),
@@ -286,6 +314,23 @@ fun FocusHomeScreen(
                         .clip(RoundedCornerShape(4.dp))
                 )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Streak progress: ${profile.tasksCompletedToday}/5 tasks for next day",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Goal: ${profile.streakGoalDays}d",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = WarmAmber
+                    )
+                }
+
                 AnimatedVisibility(
                     visible = isDrawerOpen,
                     enter = LenisTransitions.panelEnter(),
@@ -346,7 +391,8 @@ fun FocusHomeScreen(
                 explosionNonce = streakExplosionNonce,
                 onSendEnergy = onSendCrystalEnergy,
                 onSelectGoal = onSelectStreakGoal,
-                onReplayExplosion = onReplayCrystalExplosion
+                onReplayExplosion = onReplayCrystalExplosion,
+                streakFreezes = profile.streakFreezes
             )
         }
 

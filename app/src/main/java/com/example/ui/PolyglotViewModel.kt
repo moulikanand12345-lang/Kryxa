@@ -228,7 +228,7 @@ class PolyglotViewModel(
                 .onSuccess { (nextStreak, completedNow) ->
                     if (completedNow) {
                         _streakExplosionNonce.value += 1
-                        _statusBanner.value = "Streak Goal Reached (${nextStreak}d)! Crystal Detonated (+75 XP)!"
+                        _statusBanner.value = "Streak Milestone Reached (${nextStreak}d)! Crystal Detonated (+75 XP)! Next conduits unlocked!"
                     } else {
                         _statusBanner.value = "Sent +1 energy to the crystal (${nextStreak}d streak · +25 XP)."
                     }
@@ -254,8 +254,9 @@ class PolyglotViewModel(
             repository.awardXp(cost)
                 .onSuccess {
                     when (item.id) {
-                        "streak_shield" -> {
-                            _statusBanner.value = "Acquired Streak Shield! Streak is protected."
+                        "streak_freeze", "streak_shield" -> {
+                            repository.addStreakFreeze(1L)
+                            _statusBanner.value = "Acquired Streak Freeze! Your infinite streak is protected if you miss a day."
                         }
                         "energy_surge" -> {
                             _crystalPulseNonce.value += 1

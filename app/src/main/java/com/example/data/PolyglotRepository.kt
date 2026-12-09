@@ -175,6 +175,44 @@ class PolyglotRepository(
             val docRef = userDoc(uid)
             val existing = docRef.get().await()
             if (existing.exists()) {
+                val lastActive = existing.getString("lastActiveDate").orEmpty()
+                val currentStreak = existing.getLong("streakDays") ?: 1L
+                val streakFreezes = existing.getLong("streakFreezes") ?: 0L
+                val today = DateHelper.todayIso()
+                if (lastActive.isNotEmpty()) {
+                    val diffDays = DateHelper.daysBetweenIso(lastActive, today)
+                    if (diffDays > 1) {
+                        if (streakFreezes > 0L) {
+                            docRef.update(
+                                mapOf(
+                                    "streakFreezes" to (streakFreezes - 1L).coerceAtLeast(0L),
+                                    "lastActiveDate" to DateHelper.addDaysIso(today, -1),
+                                    "tasksCompletedToday" to 0L,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
+                            ).await()
+                        } else {
+                            docRef.update(
+                                mapOf(
+                                    "streakDays" to 1L,
+                                    "tasksCompletedToday" to 0L,
+                                    "lastActiveDate" to today,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
+                            ).await()
+                        }
+                    } else if (diffDays == 1) {
+                        val tasksToday = existing.getLong("tasksCompletedToday") ?: 0L
+                        if (tasksToday != 0L) {
+                            docRef.update(
+                                mapOf(
+                                    "tasksCompletedToday" to 0L,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
+                            ).await()
+                        }
+                    }
+                }
                 return Result.success(Unit)
             }
 
@@ -194,6 +232,8 @@ class PolyglotRepository(
                     "streakDays" to 1L,
                     "streakGoalDays" to 7L,
                     "lastActiveDate" to today,
+                    "tasksCompletedToday" to 0L,
+                    "streakFreezes" to 1L,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -362,16 +402,45 @@ class PolyglotRepository(
             if (!snap.exists()) return Result.success(Unit)
             val lastActive = snap.getString("lastActiveDate").orEmpty()
             val currentStreak = snap.getLong("streakDays") ?: 1L
-            val nextStreak = if (lastActive.isNotEmpty() && lastActive != today) {
-                (currentStreak + 1L).coerceAtMost(10000L)
-            } else {
-                currentStreak.coerceAtLeast(1L)
+            val streakFreezes = snap.getLong("streakFreezes") ?: 0L
+            val diffDays = if (lastActive.isNotEmpty()) DateHelper.daysBetweenIso(lastActive, today) else 0
+            var freezesUsed = 0L
+            val nextStreak = when {
+                lastActive.isEmpty() || diffDays == 0 -> currentStreak.coerceAtLeast(1L)
+                diffDays == 1 -> currentStreak + 1L
+                diffDays > 1 && streakFreezes > 0L -> {
+                    freezesUsed = 1L
+                    currentStreak + 1L // Protected by Streak Freeze!
+                }
+                else -> 1L // Reset if missed without a freeze
             }
+            val updateMap = mutableMapOf<String, Any>(
+                "xpPoints" to FieldValue.increment(xpDelta.coerceAtLeast(0L)),
+                "streakDays" to nextStreak,
+                "lastActiveDate" to today,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (freezesUsed > 0L) {
+                updateMap["streakFreezes"] = (streakFreezes - freezesUsed).coerceAtLeast(0L)
+            }
+            userDoc(uid).update(updateMap).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun addStreakFreeze(count: Long = 1L): Result<Unit> {
+        var path = "users"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid"
             userDoc(uid).update(
                 mapOf(
-                    "xpPoints" to FieldValue.increment(xpDelta.coerceAtLeast(0L)),
-                    "streakDays" to nextStreak,
-                    "lastActiveDate" to today,
+                    "streakFreezes" to FieldValue.increment(count),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -384,11 +453,52 @@ class PolyglotRepository(
         }
     }
 
+    suspend fun recordTaskCompletion(xpReward: Long): Result<Pair<Long, Boolean>?> {
+        var path = "users"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid"
+            val today = DateHelper.todayIso()
+            val snap = userDoc(uid).get().await()
+            if (!snap.exists()) return Result.success(null)
+            val lastActive = snap.getString("lastActiveDate").orEmpty()
+            val currentTasks = if (lastActive == today) (snap.getLong("tasksCompletedToday") ?: 0L) else 0L
+            val nextTasks = currentTasks + 1L
+
+            awardXp(xpReward)
+
+            if (nextTasks >= 5L) {
+                userDoc(uid).update(
+                    mapOf(
+                        "tasksCompletedToday" to 0L,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                val energyRes = sendCrystalEnergyDay()
+                Result.success(energyRes.getOrNull())
+            } else {
+                userDoc(uid).update(
+                    mapOf(
+                        "tasksCompletedToday" to nextTasks,
+                        "lastActiveDate" to today,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                Result.success(null)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun updateStreakGoal(goalDays: Long): Result<Unit> {
         var path = "users"
         return try {
             val uid = requireUserId()
-            val boundedGoal = goalDays.coerceIn(3L, 365L)
+            val boundedGoal = goalDays.coerceIn(3L, 100000L)
             path = "users/$uid"
             userDoc(uid).update(
                 mapOf(
@@ -413,14 +523,21 @@ class PolyglotRepository(
             val today = DateHelper.todayIso()
             val snap = userDoc(uid).get().await()
             val currentStreak = snap.getLong("streakDays") ?: 1L
-            val goalDays = (snap.getLong("streakGoalDays") ?: 7L).coerceIn(3L, 365L)
-            val nextStreak = (currentStreak + 1L).coerceAtMost(10000L)
+            val goalDays = (snap.getLong("streakGoalDays") ?: 7L).coerceIn(3L, 100000L)
+            val nextStreak = currentStreak + 1L // Infinitely increases with days played
             val completedNow = currentStreak < goalDays && nextStreak >= goalDays
             val xpBonus = if (completedNow) 75L else 25L
+
+            val nextGoalDays = if (completedNow) {
+                com.example.model.StreakMilestones.nextMilestone(nextStreak)
+            } else {
+                goalDays
+            }
 
             userDoc(uid).update(
                 mapOf(
                     "streakDays" to nextStreak,
+                    "streakGoalDays" to nextGoalDays,
                     "xpPoints" to FieldValue.increment(xpBonus),
                     "lastActiveDate" to today,
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -492,7 +609,7 @@ class PolyglotRepository(
                 )
             ).await()
             if (!alreadyDone) {
-                awardXp(15L)
+                recordTaskCompletion(15L)
             }
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -578,7 +695,7 @@ class PolyglotRepository(
                 )
             ).await()
             if (nextCompleted) {
-                awardXp(20L)
+                recordTaskCompletion(20L)
             }
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -666,7 +783,7 @@ class PolyglotRepository(
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
-            awardXp(if (masteryDelta > 0) 15L else 5L)
+            recordTaskCompletion(if (masteryDelta > 0) 15L else 5L)
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
