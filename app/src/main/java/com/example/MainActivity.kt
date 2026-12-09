@@ -41,7 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -66,17 +66,19 @@ import com.example.model.UserProfile
 import com.example.ui.PolyglotViewModel
 import com.example.ui.auth.AuthScreen
 import com.example.ui.components.LanguageSettingsDialog
+import com.example.ui.components.LiquidDockTab
+import com.example.ui.components.LiquidGlassAmbientBackdrop
+import com.example.ui.components.LiquidGlassBottomDock
 import com.example.ui.components.ProfileDialog
 import com.example.ui.components.StatusBanner
 import com.example.ui.motion.LenisTransitions
 import com.example.ui.screens.CalendarScreen
 import com.example.ui.screens.FocusHomeScreen
 import com.example.ui.screens.LearnScreen
+import com.example.ui.theme.CharcoalSurface
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.ElectricCyanContainer
-import com.example.ui.theme.MidnightObsidian
 import com.example.ui.theme.MidnightPolyglotTheme
-import com.example.ui.theme.MidnightVoid
 import com.example.ui.theme.SlateText
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -87,17 +89,10 @@ private const val ROUTE_FOCUS = "focus"
 private const val ROUTE_CALENDAR = "calendar"
 private const val ROUTE_LEARN = "learn"
 
-private data class NavTab(
-    val route: String,
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
-)
-
 private val APP_TABS = listOf(
-    NavTab(ROUTE_FOCUS, "Focus", Icons.Filled.Layers, Icons.Outlined.Layers),
-    NavTab(ROUTE_CALENDAR, "Calendar", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
-    NavTab(ROUTE_LEARN, "Learn", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+    LiquidDockTab(ROUTE_FOCUS, "Focus", Icons.Filled.Layers, Icons.Outlined.Layers),
+    LiquidDockTab(ROUTE_CALENDAR, "Calendar", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
+    LiquidDockTab(ROUTE_LEARN, "Learn", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
 )
 
 class MainActivity : ComponentActivity() {
@@ -235,38 +230,18 @@ private fun MidnightPolyglotShell(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
+        LiquidGlassAmbientBackdrop(modifier = Modifier.fillMaxSize())
+
         Scaffold(
-            containerColor = MidnightVoid,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar(
-                        containerColor = MidnightObsidian,
-                        tonalElevation = 0.dp
-                    ) {
-                        APP_TABS.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = ElectricCyan,
-                                    selectedTextColor = ElectricCyan,
-                                    indicatorColor = ElectricCyanContainer,
-                                    unselectedIconColor = SlateText,
-                                    unselectedTextColor = SlateText
-                                ),
-                                modifier = Modifier.testTag("nav_${tab.route}")
-                            )
-                        }
-                    }
+                    LiquidGlassBottomDock(
+                        tabs = APP_TABS,
+                        currentRoute = currentRoute,
+                        onSelectTab = navigateToTab
+                    )
                 }
             }
         ) { innerPadding ->
@@ -277,7 +252,7 @@ private fun MidnightPolyglotShell(
             ) {
                 if (useRail) {
                     NavigationRail(
-                        containerColor = MidnightObsidian,
+                        containerColor = CharcoalSurface.copy(alpha = 0.65f),
                         modifier = Modifier.fillMaxHeight()
                     ) {
                         APP_TABS.forEach { tab ->
@@ -397,7 +372,8 @@ private fun MidnightPolyglotShell(
                                 onDeleteCard = viewModel::deleteVocabCard,
                                 onGenerateVocabPack = viewModel::generateContextualVocabPack,
                                 onGenerateNightStory = viewModel::generateNightlyStory,
-                                onSendTutorMessage = viewModel::sendTutorMessage
+                                onSendTutorMessage = viewModel::sendTutorMessage,
+                                onOpenLanguageSettings = { showLanguageDialog = true }
                             )
                         }
                     }

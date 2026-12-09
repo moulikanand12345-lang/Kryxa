@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.CalendarEventType
-import com.example.model.ProficiencyLevel
 import com.example.model.RoutineCategory
 import com.example.model.UserProfile
 import com.example.ui.theme.CoralAlert
@@ -67,15 +66,13 @@ fun MidnightGlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, borderColor),
-        modifier = if (onClick != null) {
-            modifier.clickable(onClick = onClick)
-        } else {
-            modifier
-        }
+    LiquidGlassSurface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        tintColor = containerColor,
+        borderColor = borderColor,
+        tintAlpha = 0.56f,
+        onClick = onClick
     ) {
         content()
     }
@@ -88,9 +85,9 @@ fun MonospaceTimeBadge(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = accent.copy(alpha = 0.14f),
+        color = accent.copy(alpha = 0.16f),
         shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
         modifier = modifier
     ) {
         Text(
@@ -108,10 +105,12 @@ fun StatusBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = ElectricCyanContainer,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.45f)),
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(16.dp),
+        tintColor = ElectricCyanContainer,
+        borderColor = ElectricCyan.copy(alpha = 0.55f),
+        accentGlow = ElectricCyan,
+        tintAlpha = 0.70f,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -347,89 +346,6 @@ fun AddEventDialog(
                 modifier = Modifier.testTag("save_event_button")
             ) {
                 Text("Schedule")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
-}
-
-@Composable
-fun LanguageSettingsDialog(
-    profile: UserProfile,
-    onDismiss: () -> Unit,
-    onConfirm: (language: String, level: ProficiencyLevel, goalMinutes: Long) -> Unit
-) {
-    val presetLanguages = listOf("Spanish", "Japanese", "French", "German", "Korean", "Italian", "Portuguese")
-    var selectedLanguage by remember { mutableStateOf(profile.targetLanguage) }
-    var selectedLevel by remember { mutableStateOf(ProficiencyLevel.fromRaw(profile.proficiencyLevel)) }
-    var goalMinutesStr by remember { mutableStateOf(profile.dailyGoalMinutes.toString()) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MidnightSlate,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Translate, contentDescription = null, tint = ElectricCyan)
-                Text("Target Language", style = MaterialTheme.typography.headlineSmall)
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    presetLanguages.forEach { lang ->
-                        FilterChip(
-                            selected = selectedLanguage.equals(lang, ignoreCase = true),
-                            onClick = { selectedLanguage = lang },
-                            label = { Text(lang) },
-                            colors = midnightChipColors()
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = selectedLanguage,
-                    onValueChange = { selectedLanguage = it },
-                    label = { Text("Or enter any language") },
-                    singleLine = true,
-                    colors = midnightFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProficiencyLevel.entries.forEach { lvl ->
-                        FilterChip(
-                            selected = selectedLevel == lvl,
-                            onClick = { selectedLevel = lvl },
-                            label = { Text(lvl.label) },
-                            colors = midnightChipColors()
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = goalMinutesStr,
-                    onValueChange = { goalMinutesStr = it.filter { c -> c.isDigit() } },
-                    label = { Text("Daily language goal (min)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = midnightFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val cleanLang = selectedLanguage.trim().ifEmpty { "Spanish" }
-                    val goal = (goalMinutesStr.toLongOrNull() ?: 15L).coerceIn(5L, 180L)
-                    onConfirm(cleanLang, selectedLevel, goal)
-                    onDismiss()
-                },
-                modifier = Modifier.testTag("save_language_button")
-            ) {
-                Text("Apply")
             }
         },
         dismissButton = {

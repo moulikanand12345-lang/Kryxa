@@ -291,7 +291,12 @@ fun StreakGoalCrystalCard(
                     .fillMaxWidth()
                     .height(226.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(PitchBlack)
+                    .background(PitchBlack.copy(alpha = 0.50f))
+                    .liquidGlassBadgeBorder(
+                        borderColor = SteelBorder,
+                        accentGlow = CrimsonRed,
+                        shape = RoundedCornerShape(18.dp)
+                    )
                     .testTag("streak_crystal_canvas")
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {

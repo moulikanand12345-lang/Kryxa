@@ -326,7 +326,11 @@ fun GamifiedCalendarView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(CharcoalSurface)
+                    .background(CharcoalSurface.copy(alpha = 0.52f))
+                    .liquidGlassBadgeBorder(
+                        borderColor = SteelBorder,
+                        shape = RoundedCornerShape(12.dp)
+                    )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -503,8 +507,8 @@ private fun GamifiedDayTile(
                 .background(
                     when {
                         isSelected -> CrimsonRed
-                        cell.isToday -> EmberContainer
-                        isRoutineDone -> ElevatedGrey
+                        cell.isToday -> EmberContainer.copy(alpha = 0.72f)
+                        isRoutineDone -> ElevatedGrey.copy(alpha = 0.58f)
                         else -> Color.Transparent
                     }
                 )

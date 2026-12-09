@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Flip
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -110,17 +111,65 @@ fun LearnScreen(
     onGenerateVocabPack: (String) -> Unit,
     onGenerateNightStory: () -> Unit,
     onSendTutorMessage: (String) -> Unit,
+    onOpenLanguageSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var mode by remember { mutableStateOf(LearnMode.FLASHCARDS) }
     val profile = (profileState as? UiState.Success)?.data ?: UserProfile()
 
     Column(modifier = modifier.fillMaxSize()) {
+        // Active Language Selector Pill
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 18.dp, top = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = ElectricCyanContainer,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenLanguageSettings)
+                    .testTag("learn_language_pill")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        tint = ElectricCyan,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "${profile.targetLanguage} · ${profile.proficiencyLevel}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ElectricCyan
+                    )
+                }
+            }
+            TextButton(
+                onClick = onOpenLanguageSettings,
+                modifier = Modifier.testTag("learn_change_language_button")
+            ) {
+                Text(
+                    text = "All Languages",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ElectricCyan
+                )
+            }
+        }
+
         // Sub-mode pill bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LearnMode.entries.forEach { tab ->

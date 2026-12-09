@@ -1,11 +1,5 @@
 package com.example.ui.auth
 
-import android.graphics.SurfaceTexture
-import android.media.MediaPlayer
-import android.net.Uri
-import android.util.Log
-import android.view.Surface
-import android.view.TextureView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -44,31 +38,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.auth.GoogleSignInButton
+import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.motion.LenisEasing
 import com.example.ui.motion.LenisTransitions
 import com.example.ui.motion.lenisEntrance
@@ -86,8 +73,6 @@ import com.example.ui.theme.OnyxBlack
 import com.example.ui.theme.PitchBlack
 import com.example.ui.theme.SlateText
 import com.example.ui.theme.SteelBorder
-
-private const val TAG = "VideoAuthScreen"
 
 @Composable
 fun AuthScreen(
@@ -113,17 +98,16 @@ fun AuthScreen(
             .fillMaxSize()
             .background(PitchBlack)
     ) {
-        // Poster fallback underneath for instant first-frame visual
+        // Subtle crimson poster atmosphere underneath + live 60fps crystal energy loop
         Image(
             painter = painterResource(id = R.drawable.img_crimson_login_art),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            alpha = 0.28f,
             modifier = Modifier.fillMaxSize()
         )
 
-        // Full-bleed looping MP4 background video
-        LoopingBackgroundVideo(
-            rawResId = R.raw.login_bg_loop,
+        LoginCrystalEnergyBackdrop(
             isPaused = isVideoPaused,
             modifier = Modifier.fillMaxSize()
         )
@@ -206,10 +190,12 @@ fun AuthScreen(
                     }
                 }
 
-                Surface(
-                    color = CharcoalCard.copy(alpha = 0.78f),
+                LiquidGlassSurface(
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, SteelBorder)
+                    tintColor = CharcoalCard,
+                    borderColor = SteelBorder,
+                    tintAlpha = 0.50f,
+                    specularStrength = 1.2f
                 ) {
                     IconButton(
                         onClick = { isVideoPaused = !isVideoPaused },
@@ -217,7 +203,7 @@ fun AuthScreen(
                     ) {
                         Icon(
                             imageVector = if (isVideoPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            contentDescription = if (isVideoPaused) "Play background video" else "Pause background video",
+                            contentDescription = if (isVideoPaused) "Play background animation" else "Pause background animation",
                             tint = MistWhite
                         )
                     }
@@ -226,11 +212,14 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(140.dp))
 
-            // Bottom Glassmorphic Black/Grey/Red Sign-In Card
-            Surface(
-                color = CharcoalSurface.copy(alpha = 0.90f),
-                shape = RoundedCornerShape(26.dp),
-                border = BorderStroke(1.dp, SteelBorder),
+            // Bottom Liquid Glass Black/Grey/Red Sign-In Card
+            LiquidGlassSurface(
+                shape = RoundedCornerShape(28.dp),
+                tintColor = CharcoalSurface,
+                borderColor = SteelBorder,
+                accentGlow = CrimsonRed,
+                tintAlpha = 0.54f,
+                specularStrength = 1.25f,
                 modifier = Modifier.fillMaxWidth().lenisEntrance(delayMs = 140)
             ) {
                 Column(
@@ -320,10 +309,12 @@ private fun AuthFeatureChip(
     label: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = CharcoalCard,
+    LiquidGlassSurface(
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, SteelBorder),
+        tintColor = CharcoalCard,
+        borderColor = SteelBorder,
+        tintAlpha = 0.44f,
+        specularStrength = 0.9f,
         modifier = modifier
     ) {
         Row(
@@ -345,113 +336,4 @@ private fun AuthFeatureChip(
             )
         }
     }
-}
-
-@Composable
-private fun LoopingBackgroundVideo(
-    rawResId: Int,
-    isPaused: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var isVideoReady by remember { mutableStateOf(false) }
-
-    DisposableEffect(lifecycleOwner, mediaPlayer) {
-        val observer = LifecycleEventObserver { _, event ->
-            val mp = mediaPlayer ?: return@LifecycleEventObserver
-            runCatching {
-                when (event) {
-                    Lifecycle.Event.ON_PAUSE -> if (mp.isPlaying) mp.pause()
-                    Lifecycle.Event.ON_RESUME -> if (!isPaused && isVideoReady && !mp.isPlaying) mp.start()
-                    else -> Unit
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    DisposableEffect(isPaused, mediaPlayer, isVideoReady) {
-        val mp = mediaPlayer
-        if (mp != null && isVideoReady) {
-            runCatching {
-                if (isPaused && mp.isPlaying) {
-                    mp.pause()
-                } else if (!isPaused && !mp.isPlaying) {
-                    mp.start()
-                }
-            }
-        }
-        onDispose {}
-    }
-
-    AndroidView(
-        factory = { ctx ->
-            TextureView(ctx).apply {
-                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                    private var surface: Surface? = null
-
-                    override fun onSurfaceTextureAvailable(
-                        surfaceTexture: SurfaceTexture,
-                        width: Int,
-                        height: Int
-                    ) {
-                        val s = Surface(surfaceTexture)
-                        surface = s
-                        try {
-                            val uri = Uri.parse("android.resource://${context.packageName}/$rawResId")
-                            val mp = MediaPlayer().apply {
-                                setDataSource(context, uri)
-                                setSurface(s)
-                                isLooping = true
-                                setVolume(0f, 0f)
-                                setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
-                                setOnPreparedListener { prepared ->
-                                    isVideoReady = true
-                                    if (!isPaused) {
-                                        prepared.start()
-                                    }
-                                }
-                                setOnErrorListener { _, what, extra ->
-                                    Log.w(TAG, "MediaPlayer error ($what, $extra); showing poster fallback")
-                                    true
-                                }
-                                prepareAsync()
-                            }
-                            mediaPlayer = mp
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Video playback unavailable; showing poster fallback", e)
-                        }
-                    }
-
-                    override fun onSurfaceTextureSizeChanged(
-                        surfaceTexture: SurfaceTexture,
-                        width: Int,
-                        height: Int
-                    ) = Unit
-
-                    override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
-                        isVideoReady = false
-                        mediaPlayer?.let { mp ->
-                            runCatching {
-                                if (mp.isPlaying) mp.stop()
-                                mp.release()
-                            }
-                        }
-                        mediaPlayer = null
-                        surface?.release()
-                        surface = null
-                        return true
-                    }
-
-                    override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) = Unit
-                }
-            }
-        },
-        modifier = modifier.alpha(if (isVideoReady) 1f else 0f)
-    )
 }
