@@ -35,11 +35,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Gradle
+      - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
-      - name: Ensure gradlew is executable
-        run: chmod +x gradlew
+      - name: Prepare Gradle command
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            echo "GRADLE_BIN=./gradlew" >> "$GITHUB_ENV"
+          else
+            echo "GRADLE_BIN=gradle" >> "$GITHUB_ENV"
+          fi
 
       - name: Decode debug keystore
         run: |
@@ -56,10 +64,10 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+        run: ${{ env.GRADLE_BIN }} testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ${{ env.GRADLE_BIN }} assembleDebug --no-daemon --stacktrace
 
       - name: Upload test reports
         if: always()
@@ -107,13 +115,21 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Gradle
+      - name: Setup Gradle 9.3.1
         if: steps.check_release.outputs.enabled == 'true'
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
-      - name: Ensure gradlew is executable
+      - name: Prepare Gradle command
         if: steps.check_release.outputs.enabled == 'true'
-        run: chmod +x gradlew
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            echo "GRADLE_BIN=./gradlew" >> "$GITHUB_ENV"
+          else
+            echo "GRADLE_BIN=gradle" >> "$GITHUB_ENV"
+          fi
 
       - name: Decode release keystore
         if: steps.check_release.outputs.enabled == 'true'
@@ -136,7 +152,7 @@ jobs:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon --stacktrace
+        run: ${{ env.GRADLE_BIN }} bundleRelease --no-daemon --stacktrace
 
       - name: Upload Release AAB
         if: steps.check_release.outputs.enabled == 'true'
