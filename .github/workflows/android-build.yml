@@ -104,7 +104,7 @@ jobs:
       - name: Run unit tests
         run: |
           BIN="${GRADLE_BIN:-./gradlew}"
-          if ! $BIN testDebugUnitTest --no-daemon --no-configuration-cache --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"; then
+          if ! $BIN testDebugUnitTest --no-daemon --no-configuration-cache --console=plain --stacktrace; then
             echo "=== Test XML results ==="
             for f in app/build/test-results/testDebugUnitTest/*.xml; do
               [ -e "$f" ] && cat "$f"
@@ -123,7 +123,7 @@ jobs:
       - name: Build Debug APK
         run: |
           BIN="${GRADLE_BIN:-./gradlew}"
-          $BIN assembleDebug --no-daemon --no-configuration-cache --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          $BIN assembleDebug --no-daemon --no-configuration-cache --console=plain --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
