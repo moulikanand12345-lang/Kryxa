@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
 import com.example.model.StreakMilestones
 import com.example.ui.theme.ElectricCyan
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,15 @@ private data class FlameTongueSpec(
     val widthRad: Float
 )
 
+data class MilestoneAuraParticle(
+    val angleRad: Float,
+    val speedScale: Float,
+    val radiusPx: Float,
+    val isEmberGold: Boolean,
+    val orbitRate: Float,
+    val flutterPhase: Float
+)
+
 @Composable
 fun StreakGoalCrystalCard(
     streakDays: Long,
@@ -134,6 +144,7 @@ fun StreakGoalCrystalCard(
 
     val pulseAnim = remember { Animatable(0f) }
     val explosionAnim = remember { Animatable(0f) }
+    val milestoneBurstAnim = remember { Animatable(0f) }
     var previousComplete by remember { mutableStateOf(isGoalComplete) }
 
     // Energy boost wave via Lenis ExpoOut curve whenever user earns XP or channels +1 day energy
@@ -148,17 +159,27 @@ fun StreakGoalCrystalCard(
         }
     }
 
-    // Auto-detonate when streak goal transitions from incomplete -> complete, or on replay
+    // Auto-detonate and trigger particle burst + glowing aura whenever goal milestone is reached
     LaunchedEffect(isGoalComplete, explosionNonce) {
         val justCompleted = isGoalComplete && !previousComplete
         previousComplete = isGoalComplete
         if (justCompleted || explosionNonce > 0) {
-            explosionAnim.snapTo(0.001f)
-            explosionAnim.animateTo(
-                targetValue = 1f,
-                animationSpec = lenisTween(durationMillis = 2150, easing = LenisEasing.ExpoOut)
-            )
-            explosionAnim.snapTo(0f)
+            launch {
+                milestoneBurstAnim.snapTo(0.001f)
+                milestoneBurstAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = lenisTween(durationMillis = 2400, easing = LenisEasing.ExpoOut)
+                )
+                milestoneBurstAnim.snapTo(0f)
+            }
+            launch {
+                explosionAnim.snapTo(0.001f)
+                explosionAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = lenisTween(durationMillis = 2150, easing = LenisEasing.ExpoOut)
+                )
+                explosionAnim.snapTo(0f)
+            }
         }
     }
 
@@ -189,6 +210,15 @@ fun StreakGoalCrystalCard(
             repeatMode = RepeatMode.Reverse
         ),
         label = "core_breath"
+    )
+    val milestoneAuraBreath by infiniteTransition.animateFloat(
+        initialValue = 0.58f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = lenisTween(durationMillis = 1550, easing = LenisEasing.ExpoInOut),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "milestone_aura_breath"
     )
 
     val sparks = remember {
@@ -226,8 +256,21 @@ fun StreakGoalCrystalCard(
             )
         }
     }
+    val milestoneParticles = remember {
+        val rng = Random(554433)
+        List(54) { idx ->
+            MilestoneAuraParticle(
+                angleRad = (idx / 54f) * (2f * PI.toFloat()) + (rng.nextFloat() - 0.5f) * 0.22f,
+                speedScale = 0.45f + rng.nextFloat() * 0.75f,
+                radiusPx = 2.4f + rng.nextFloat() * 3.6f,
+                isEmberGold = rng.nextFloat() < 0.38f,
+                orbitRate = (rng.nextFloat() - 0.5f) * 1.6f,
+                flutterPhase = rng.nextFloat() * (2f * PI.toFloat())
+            )
+        }
+    }
 
-    val isExploding = explosionAnim.value > 0f
+    val isExploding = explosionAnim.value > 0f || milestoneBurstAnim.value > 0f
 
     MidnightGlassCard(
         containerColor = OnyxBlack,
@@ -347,11 +390,14 @@ fun StreakGoalCrystalCard(
                         flowPhase = flowPhase,
                         pulseProgress = pulseAnim.value,
                         explosionProgress = explosionAnim.value,
+                        milestoneBurstProgress = milestoneBurstAnim.value,
+                        milestoneAuraBreath = milestoneAuraBreath,
                         lightningSeed = lightningTick.toInt(),
                         coreBreath = coreBreath,
                         sparks = sparks,
                         shards = shards,
-                        flameTongues = flameTongues
+                        flameTongues = flameTongues,
+                        milestoneParticles = milestoneParticles
                     )
                 }
 
@@ -551,11 +597,14 @@ private fun DrawScope.drawCrystalChamber(
     flowPhase: Float,
     pulseProgress: Float,
     explosionProgress: Float,
+    milestoneBurstProgress: Float,
+    milestoneAuraBreath: Float,
     lightningSeed: Int,
     coreBreath: Float,
     sparks: List<SparkSpec>,
     shards: List<ShardSpec>,
-    flameTongues: List<FlameTongueSpec>
+    flameTongues: List<FlameTongueSpec>,
+    milestoneParticles: List<MilestoneAuraParticle>
 ) {
     val w = size.width
     val h = size.height
@@ -579,19 +628,25 @@ private fun DrawScope.drawCrystalChamber(
 
     val effectiveCharge = (chargeRatio + boostIntensity * 0.35f + preBurstRatio * 0.45f).coerceIn(0f, 1.35f)
 
-    // Background deep radial aura
-    val auraRadius = minDim * (0.55f + effectiveCharge * 0.28f + burstPhase * 0.55f)
+    // Background deep radial aura + heightened glowing crimson aura when milestone is reached
+    val milestoneGlowBoost = if (isGoalComplete || milestoneBurstProgress > 0f) {
+        0.24f * milestoneAuraBreath + sin(milestoneBurstProgress * PI.toFloat()).coerceIn(0f, 1f) * 0.35f
+    } else {
+        0f
+    }
+    val auraRadius = minDim * (0.55f + effectiveCharge * 0.28f + burstPhase * 0.55f + milestoneGlowBoost * 0.48f)
     val auraAlpha = when {
-        burstPhase > 0f -> (1f - burstPhase * 0.7f) * 0.65f
-        isGoalComplete -> 0.42f * coreBreath
+        burstPhase > 0f -> (1f - burstPhase * 0.7f) * 0.65f + milestoneGlowBoost * 0.35f
+        isGoalComplete -> (0.48f * coreBreath + milestoneGlowBoost * 0.45f)
         else -> (0.14f + effectiveCharge * 0.28f) * coreBreath
-    }.coerceIn(0f, 0.9f)
+    }.coerceIn(0f, 0.94f)
 
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(
+                EmberRed.copy(alpha = (auraAlpha * 0.65f).coerceIn(0f, 0.85f)),
                 CrimsonRed.copy(alpha = auraAlpha),
-                CrimsonDark.copy(alpha = auraAlpha * 0.45f),
+                CrimsonDark.copy(alpha = auraAlpha * 0.50f),
                 Color.Transparent
             ),
             center = Offset(cx, cy),
@@ -600,6 +655,38 @@ private fun DrawScope.drawCrystalChamber(
         center = Offset(cx, cy),
         radius = auraRadius
     )
+
+    // Milestone Glowing Crimson Halo Rings & Pulsing Corona
+    if (isGoalComplete || milestoneBurstProgress > 0f) {
+        val coronaAlpha = if (milestoneBurstProgress > 0f) {
+            (0.45f + sin(milestoneBurstProgress * PI.toFloat()) * 0.45f) * milestoneAuraBreath
+        } else {
+            0.38f * milestoneAuraBreath
+        }.coerceIn(0f, 0.85f)
+
+        val coronaRadius = minDim * (0.40f + 0.08f * milestoneAuraBreath)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    CrimsonRed.copy(alpha = coronaAlpha * 0.45f),
+                    EmberRed.copy(alpha = coronaAlpha * 0.72f),
+                    Color.Transparent
+                ),
+                center = Offset(cx, cy),
+                radius = coronaRadius * 1.35f
+            ),
+            center = Offset(cx, cy),
+            radius = coronaRadius * 1.35f
+        )
+
+        drawCircle(
+            color = EmberRed.copy(alpha = (coronaAlpha * 0.75f).coerceIn(0f, 0.9f)),
+            radius = coronaRadius,
+            center = Offset(cx, cy),
+            style = Stroke(width = (2.2f + 1.4f * milestoneAuraBreath).dp.toPx())
+        )
+    }
 
     // Subtle dark cyber grid rings behind the crystal
     listOf(0.28f, 0.42f).forEach { ringFactor ->
@@ -846,6 +933,92 @@ private fun DrawScope.drawCrystalChamber(
             sparks = sparks,
             shards = shards,
             flameTongues = flameTongues
+        )
+    }
+
+    // Dedicated Milestone Particle Burst & Spiraling Crimson Aura Particles
+    if (milestoneBurstProgress > 0f) {
+        drawMilestoneParticleBurst(
+            center = Offset(cx, cy),
+            maxRadius = minDim * 0.88f,
+            progress = milestoneBurstProgress,
+            particles = milestoneParticles
+        )
+    } else if (isGoalComplete) {
+        // Orbiting crimson aura embers around the ascended crystal
+        milestoneParticles.take(24).forEachIndexed { idx, p ->
+            val orbitAngle = p.angleRad + flowPhase * (2f * PI.toFloat()) * (if (idx % 2 == 0) 0.5f else -0.35f)
+            val orbitRadius = minDim * (0.28f + 0.14f * sin(flowPhase * 2f * PI.toFloat() + p.flutterPhase))
+            val pos = Offset(
+                cx + cos(orbitAngle) * orbitRadius,
+                cy + sin(orbitAngle) * orbitRadius * 0.88f
+            )
+            val alpha = (0.35f + 0.55f * milestoneAuraBreath).coerceIn(0f, 0.9f)
+            val particleColor = if (p.isEmberGold) FireGold else CrimsonRed
+            drawCircle(
+                color = CrimsonRed.copy(alpha = alpha * 0.35f),
+                radius = p.radiusPx * 2.2f,
+                center = pos
+            )
+            drawCircle(
+                color = particleColor.copy(alpha = alpha),
+                radius = p.radiusPx * 0.75f,
+                center = pos
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawMilestoneParticleBurst(
+    center: Offset,
+    maxRadius: Float,
+    progress: Float,
+    particles: List<MilestoneAuraParticle>
+) {
+    val fade = (1f - progress * 0.82f).coerceIn(0f, 1f)
+    val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
+
+    // Crimson aura wave pulse
+    val waveRadius = maxRadius * (0.18f + eased * 0.92f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.Transparent,
+                CrimsonRed.copy(alpha = fade * 0.35f),
+                EmberRed.copy(alpha = fade * 0.55f),
+                Color.Transparent
+            ),
+            center = center,
+            radius = waveRadius
+        ),
+        center = center,
+        radius = waveRadius
+    )
+
+    // Radiating spiraling burst particles with crimson glow halos
+    particles.forEach { p ->
+        val spiralAngle = p.angleRad + p.orbitRate * eased * 0.65f
+        val dist = maxRadius * p.speedScale * eased
+        val px = center.x + cos(spiralAngle) * dist
+        val py = center.y + sin(spiralAngle) * dist + sin(progress * 6f + p.flutterPhase) * 6.dp.toPx()
+        val pos = Offset(px, py)
+        val pAlpha = (fade * (0.55f + 0.45f * sin(progress * PI.toFloat() + p.flutterPhase))).coerceIn(0f, 1f)
+        val coreRadius = p.radiusPx * (1.1f - progress * 0.45f)
+
+        drawCircle(
+            color = CrimsonRed.copy(alpha = pAlpha * 0.38f),
+            radius = coreRadius * 2.8f,
+            center = pos
+        )
+        drawCircle(
+            color = (if (p.isEmberGold) FireGold else EmberRed).copy(alpha = pAlpha),
+            radius = coreRadius.coerceAtLeast(1.2f),
+            center = pos
+        )
+        drawCircle(
+            color = MistWhite.copy(alpha = pAlpha * 0.85f),
+            radius = (coreRadius * 0.45f).coerceAtLeast(0.8f),
+            center = pos
         )
     }
 }
