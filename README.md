@@ -21,21 +21,38 @@
 - **Lenis Smooth Motion Engine (`LenisEngine.kt`)**
   - Custom Compose motion layer implementing normalized exponential deceleration curves (`ExpoOut`, `ExpoInOut`), frame-rate-independent `withFrameNanos` exponential damping, inertial scroll flings, and screen/tab transitions.
 
-## Visuals, Screenshots & Screenrecordings
+## Visuals, Screenshots & Video Demos
 
-> *Note: Kryxsa features a high-fidelity cinematic black, grey, and crimson palette with live 60fps canvas animations and glassmorphic lighting.*
+> *Kryxsa features a high-fidelity cinematic black, grey, and crimson palette with live 60fps canvas animations, frosted liquid glass, and particle lighting.*
 
-| Screen / Feature | Preview / GIF / Mockup |
+### Looping Video Demo
+
+<div align="center">
+
+https://github.com/user-attachments/assets/login_bg_loop.mp4
+
+```
+Source: app/src/main/res/raw/login_bg_loop.mp4 (971 KB MP4)
+```
+
+<video src="app/src/main/res/raw/login_bg_loop.mp4" width="340" controls autoplay loop muted playsinline></video>
+
+*▶️ **Obsidian Crystal Charging Loop**: Looping 60 FPS video displaying crimson energy conduits surging into the faceted obsidian crystal with red lightning arcs and explosive detonation bursts.*
+
+</div>
+
+### Screenshots & Feature Showcase
+
+| Screen / Feature | Visual Showcase |
 | :--- | :--- |
-| **Obsidian Crystal Login & Looping Video** | ![Login Screen](https://user-images.githubusercontent.com/placeholder/kryxsa-login.png) *(Cinematic crimson conduits channeling energy into the black obsidian crystal)* |
-| **Focus Dashboard & Liquid Glass Dock** | ![Focus Home](https://user-images.githubusercontent.com/placeholder/kryxsa-focus.png) *(Real-time routine tracking, XP credits, and frosted glass navigation)* |
-| **Streak Goal Crystal & Detonation Burst** | ![Streak Crystal](https://user-images.githubusercontent.com/placeholder/kryxsa-crystal.png) *(Interactive progress, red lightning, and fire/shard explosion animation)* |
-| **Gamified Calendar & Ribbon Streaks** | ![Calendar Grid](https://user-images.githubusercontent.com/placeholder/kryxsa-calendar.png) *(Connected streak ribbons, milestone badges, and AI scheduling)* |
-| **Language Learning Studio & AI Tutor** | ![Language Studio](https://user-images.githubusercontent.com/placeholder/kryxsa-learn.png) *(Smart 5-card flashpack generator, night stories, and bilingual tutor)* |
-| **Credits & Shop Power-Ups** | ![Shop Dialog](https://user-images.githubusercontent.com/placeholder/kryxsa-shop.png) *(Spend XP credits on streak shields, energy surges, and AI tokens)* |
+| **Streak Crystal & Detonation Engine**<br>• Interactive Jetpack Compose `Canvas`<br>• Red lightning conduits and node glow<br>• Multi-stage fire, shockwave, and shard blast | <img src="app/src/main/res/drawable/img_preview_crystal.jpg" width="460" alt="Kryxsa Streak Goal Crystal" /> |
+| **Focus Dashboard & Liquid Glass Dock**<br>• Real-time routine tracking & streak count<br>• Swipeable action deck (routines + events + cards)<br>• Frosted liquid glass surface with specular edge light | <img src="app/src/main/res/drawable/img_preview_dashboard.jpg" width="460" alt="Focus Dashboard & Action Deck" /> |
+| **Language Studio & AI Flashcards**<br>• 5-card contextual drill pack generator<br>• Spaced-repetition mastery ratings (`Again`, `Good`, `Mastered`)<br>• Bilingual night stories woven with practiced words | <img src="app/src/main/res/drawable/img_preview_learn.jpg" width="460" alt="Language Studio & Flashcards" /> |
+| **Crimson Atmosphere Login**<br>• Full-bleed atmospheric art underneath looping video<br>• One-tap Google Sign-In with Credential Manager<br>• Glassmorphic video play/pause control toggle | <img src="app/src/main/res/drawable/img_crimson_login_art.jpg" width="460" alt="Crimson Login Atmosphere" /> |
+| **Bedtime Story Night Atmosphere**<br>• Starlit celestial canvas for nightly bilingual reader<br>• Vocabulary comprehension and audio-assisted review | <img src="app/src/main/res/drawable/img_story_night_sky.jpg" width="460" alt="Bedtime Story Atmosphere" /> |
 
 ### Recording Your Own App Demo (GIF/Video)
-To capture a screen recording or screenshot of Kryxsa from the Android Studio Emulator or physical device:
+To capture a live screen recording or screenshot of Kryxsa from the Android Studio Emulator or physical device:
 1. **Screen Recording (via ADB):**
    ```bash
    adb shell screenrecord /sdcard/kryxsa_demo.mp4
