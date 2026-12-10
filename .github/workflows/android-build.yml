@@ -89,6 +89,37 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ ! -f app/google-services.json ]; then
+            printf '%s\n' \
+              '{' \
+              '  "project_info": {' \
+              '    "project_number": "000000000000",' \
+              '    "project_id": "ci-placeholder-project",' \
+              '    "storage_bucket": "ci-placeholder-project.firebasestorage.app"' \
+              '  },' \
+              '  "client": [' \
+              '    {' \
+              '      "client_info": {' \
+              '        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",' \
+              '        "android_client_info": {' \
+              '          "package_name": "com.aistudio.midnightpolyglot.vqkrmx"' \
+              '        }' \
+              '      },' \
+              '      "oauth_client": [' \
+              '        {' \
+              '          "client_id": "000000000000-ciplaceholderclientid.apps.googleusercontent.com",' \
+              '          "client_type": 3' \
+              '        }' \
+              '      ],' \
+              '      "api_key": [' \
+              '        {' \
+              '          "current_key": "AIzaSyCiPlaceholderKeyNotForProduction0000"' \
+              '        }' \
+              '      ]' \
+              '    }' \
+              '  ],' \
+              '  "configuration_version": "1"' \
+              '}' > app/google-services.json
           fi
 
       - name: Cache Robolectric jars
