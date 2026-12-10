@@ -48,10 +48,14 @@ service cloud.firestore {
              data.proficiencyLevel is string && data.proficiencyLevel in ['Beginner', 'Intermediate', 'Advanced'] &&
              data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 180 &&
              data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 10000000 &&
-             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
-             (!('streakGoalDays' in data) || (data.streakGoalDays is int && data.streakGoalDays >= 3 && data.streakGoalDays <= 365)) &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 100000 &&
+             (!('streakGoalDays' in data) || (data.streakGoalDays is int && data.streakGoalDays >= 3 && data.streakGoalDays <= 100000)) &&
+             (!('tasksCompletedToday' in data) || (data.tasksCompletedToday is int && data.tasksCompletedToday >= 0 && data.tasksCompletedToday <= 10000)) &&
+             (!('streakFreezes' in data) || (data.streakFreezes is int && data.streakFreezes >= 0 && data.streakFreezes <= 10000)) &&
              (!('lastActiveDate' in data) || (data.lastActiveDate is string && data.lastActiveDate.size() <= 16));
     }
+
+    // --- ENTITY VALIDATION HELPERS ---
 
     function isValidRoutineBlock(data, userId) {
       return data.userId is string && data.userId == userId &&
@@ -108,7 +112,7 @@ service cloud.firestore {
       allow create: if isOwner(userId) &&
                        isValidId(userId) &&
                        incoming().keys().hasAll(['userId', 'displayName', 'targetLanguage', 'proficiencyLevel', 'dailyGoalMinutes', 'xpPoints', 'streakDays', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'displayName', 'targetLanguage', 'proficiencyLevel', 'dailyGoalMinutes', 'xpPoints', 'streakDays', 'streakGoalDays', 'lastActiveDate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'targetLanguage', 'proficiencyLevel', 'dailyGoalMinutes', 'xpPoints', 'streakDays', 'streakGoalDays', 'lastActiveDate', 'tasksCompletedToday', 'streakFreezes', 'createdAt', 'updatedAt']) &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
                        isValidUserProfile(incoming(), userId);
@@ -119,7 +123,7 @@ service cloud.firestore {
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        isValidTimestamp(incoming().updatedAt) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetLanguage', 'proficiencyLevel', 'dailyGoalMinutes', 'xpPoints', 'streakDays', 'streakGoalDays', 'lastActiveDate', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetLanguage', 'proficiencyLevel', 'dailyGoalMinutes', 'xpPoints', 'streakDays', 'streakGoalDays', 'lastActiveDate', 'tasksCompletedToday', 'streakFreezes', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(userId);
 

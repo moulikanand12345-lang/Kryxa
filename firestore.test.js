@@ -73,19 +73,23 @@ test("Owner can create and update UserProfile; rejects ghost fields and future t
       xpPoints: 0,
       streakDays: 1,
       streakGoalDays: 7,
+      tasksCompletedToday: 0,
+      streakFreezes: 1,
       lastActiveDate: "2026-12-08",
       createdAt: created,
       updatedAt: created,
     })
   );
 
-  // Partial update allowed (including streakGoalDays and streakDays)
+  // Partial update allowed (including streakGoalDays, streakDays, streakFreezes, tasksCompletedToday)
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
       targetLanguage: "Japanese",
       xpPoints: 50,
       streakDays: 2,
       streakGoalDays: 14,
+      tasksCompletedToday: 1,
+      streakFreezes: 2,
       updatedAt: new Date(Date.now() - 1000),
     })
   );

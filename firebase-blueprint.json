@@ -17,6 +17,8 @@
         "xpPoints": { "type": "integer", "description": "Accumulated learning and routine XP." },
         "streakDays": { "type": "integer", "description": "Consecutive active days streak." },
         "streakGoalDays": { "type": "integer", "description": "Target consecutive streak days required to charge and detonate the streak crystal." },
+        "tasksCompletedToday": { "type": "integer", "description": "Count of tasks completed today (5 tasks completes 1 day streak)." },
+        "streakFreezes": { "type": "integer", "description": "Number of available streak freeze shields to protect streaks." },
         "lastActiveDate": { "type": "string", "description": "ISO date yyyy-MM-dd of last activity." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }

@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - master
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
@@ -18,9 +20,12 @@ concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GRADLE_BIN: ./gradlew
+
 jobs:
   build:
-    name: Build Debug APK
+    name: Build & Test
     runs-on: ubuntu-latest
 
     steps:
@@ -33,10 +38,24 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Configure Android SDK and licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT/licenses"
+          printf '%s\n' \
+            "8933bad161af4178b1185d1a37fbf41ea5269c55" \
+            "d56f5187479451eabf01fb78af6dfcb131a6481e" \
+            "24333f8a63b6825ea9c5514f83c2829b004d1fee" \
+            > "$SDK_ROOT/licenses/android-sdk-license"
+          echo "84831b9409646a918e30573bab4c9c91346d8abd" > "$SDK_ROOT/licenses/android-sdk-preview-license"
+          echo "33b6a2b64607f11b759f320ef9dff4ae5c47d97a" > "$SDK_ROOT/licenses/google-gdk-license"
+          echo "601085b94cd77f0b54ff86406957099ebe79c4d6" > "$SDK_ROOT/licenses/android-googletv-license"
+          echo "859f317696f67ef3d7f30a50a5560e7834b43903" > "$SDK_ROOT/licenses/android-sdk-arm-dbt-license"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools platforms;android-36 platforms;android-36.1 build-tools;36.0.0
 
       - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -72,8 +91,39 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
           fi
 
+      - name: Cache Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric
+            ~/.cache/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
+      - name: Run unit tests
+        run: |
+          BIN="${GRADLE_BIN:-./gradlew}"
+          if ! $BIN testDebugUnitTest --no-daemon --no-configuration-cache --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"; then
+            echo "=== Test XML results ==="
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -e "$f" ] && cat "$f"
+            done
+            exit 1
+          fi
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+
       - name: Build Debug APK
-        run: ${{ env.GRADLE_BIN }} assembleDebug --no-daemon --no-configuration-cache --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+        run: |
+          BIN="${GRADLE_BIN:-./gradlew}"
+          $BIN assembleDebug --no-daemon --no-configuration-cache --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4

@@ -108,6 +108,12 @@ fun attemptAutoSignIn(
     }
 }
 
+tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 fun onGoogleSignInClicked(
     context: Context,
     credentialManager: CredentialManager,
@@ -122,7 +128,7 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
         return
     }
-    val activity = context as? Activity
+    val activity = context.findActivity()
     if (activity == null) {
         onAuthError("Sign-in requires an active screen context.")
         return
@@ -141,14 +147,23 @@ fun onGoogleSignInClicked(
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 onAuthSuccess()
             } else {
-                onAuthError("Unexpected credential type returned.")
+                onAuthError("Unexpected credential type: ${cred.type}")
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
         } catch (e: Exception) {
             Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Google Sign-In failed. Please try again.")
+            val msg = e.localizedMessage ?: "Google Sign-In failed."
+            val friendlyMsg = when {
+                msg.contains("No credentials", ignoreCase = true) ||
+                msg.contains("16:", ignoreCase = true) ->
+                    "No Google accounts found on this device. Please sign into a Google account in Android Settings -> Accounts."
+                msg.contains("network", ignoreCase = true) ->
+                    "Network error during sign in. Please verify your connection."
+                else -> msg
+            }
+            onAuthError(friendlyMsg)
         }
     }
 }
