@@ -77,6 +77,7 @@ import com.example.ui.theme.SteelBorder
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
+    onBeforeSignIn: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -282,12 +283,19 @@ fun AuthScreen(
                     }
 
                     GoogleSignInButton(
+                        onBeforeSignIn = {
+                            errorMessage = null
+                            onBeforeSignIn()
+                        },
                         onAuthSuccess = {
                             errorMessage = null
                             onAuthSuccess()
                         },
                         onAuthError = { msg ->
                             errorMessage = msg
+                        },
+                        onAuthCancelled = { hint ->
+                            errorMessage = hint
                         }
                     )
 

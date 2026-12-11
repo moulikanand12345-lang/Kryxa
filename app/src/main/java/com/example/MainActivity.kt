@@ -120,6 +120,7 @@ fun AppNavigation() {
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var autoSignInJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -131,7 +132,7 @@ fun AppNavigation() {
 
     LaunchedEffect(Unit) {
         if (Firebase.auth.currentUser == null) {
-            attemptAutoSignIn(
+            autoSignInJob = attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
                 onAuthSuccess = { currentUser = Firebase.auth.currentUser },
@@ -144,6 +145,10 @@ fun AppNavigation() {
     val user = currentUser
     if (user == null) {
         AuthScreen(
+            onBeforeSignIn = {
+                autoSignInJob?.cancel()
+                autoSignInJob = null
+            },
             onAuthSuccess = { currentUser = Firebase.auth.currentUser }
         )
     } else {
