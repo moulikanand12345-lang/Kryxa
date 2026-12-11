@@ -88,7 +88,36 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            python3 - <<'PY'
+          import base64, json, os, sys
+
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "").strip()
+          if not raw.startswith("{"):
+              try:
+                  raw = base64.b64decode(raw).decode("utf-8").strip()
+              except Exception:
+                  pass
+
+          parsed = None
+          try:
+              parsed = json.loads(raw)
+          except json.JSONDecodeError as err:
+              if not raw.endswith("}"):
+                  try:
+                      parsed = json.loads(raw + "\n}")
+                      print("::warning::GOOGLE_SERVICES_JSON secret was missing its final closing '}'; repaired automatically.")
+                  except json.JSONDecodeError:
+                      print(f"::error::GOOGLE_SERVICES_JSON secret is not valid JSON: {err}", file=sys.stderr)
+                      sys.exit(1)
+              else:
+                  print(f"::error::GOOGLE_SERVICES_JSON secret is not valid JSON: {err}", file=sys.stderr)
+                  sys.exit(1)
+
+          with open("app/google-services.json", "w", encoding="utf-8") as f:
+              json.dump(parsed, f, indent=2)
+              f.write("\n")
+          print("Successfully configured app/google-services.json from GOOGLE_SERVICES_JSON secret.")
+          PY
           elif [ ! -f app/google-services.json ]; then
             echo "::warning::app/google-services.json is missing and GOOGLE_SERVICES_JSON secret is empty; using CI placeholder. Google Sign-In will not authenticate in APKs built without the real config."
             printf '%s\n' \
