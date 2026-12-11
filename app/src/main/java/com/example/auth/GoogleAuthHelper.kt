@@ -4,7 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.MutableContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import java.security.MessageDigest
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -197,10 +200,13 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type: ${cred.type}")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+            val actualSha1 = getApkSigningSha1(context) ?: "unknown"
+            val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() } ?: e.message.orEmpty()
+            Log.w(TAG, "Google Sign-In flow cancelled or dismissed (sha1=$actualSha1): $detail", e)
             onAuthCancelled(
-                "Sign-in was cancelled or rejected after account selection. " +
-                    "If it closed right after picking an account, ensure this APK uses the matching debug keystore SHA-1 and google-services.json."
+                "Sign-in did not complete (${detail.ifBlank { "cancelled" }}). " +
+                    "Device APK SHA-1: $actualSha1 · Package: ${context.packageName}. " +
+                    "Ensure this SHA-1 matches your Firebase project & google-services.json, and use a Google account added to the device."
             )
         } catch (e: CancellationException) {
             throw e
@@ -241,6 +247,29 @@ fun onGoogleSignInClicked(
             }
             onAuthError(friendlyMsg)
         }
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun getApkSigningSha1(context: Context): String? {
+    return try {
+        val pm = context.packageManager
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo
+            if (signingInfo?.hasMultipleSigners() == true) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo?.signingCertificateHistory
+            }
+        } else {
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        val certBytes = signatures?.firstOrNull()?.toByteArray() ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { "%02X".format(it) }
+    } catch (_: Exception) {
+        null
     }
 }
 
